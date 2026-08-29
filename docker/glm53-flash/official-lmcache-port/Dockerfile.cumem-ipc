@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1.7
+
+ARG BASE_IMAGE=sha256:7d5efdc4af6ceaa61deeaa529963718da099837ca4e04742fb09f5fe78129251
+FROM ${BASE_IMAGE}
+
+ARG BASE_IMAGE_ID=sha256:7d5efdc4af6ceaa61deeaa529963718da099837ca4e04742fb09f5fe78129251
+SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
+
+RUN --mount=type=bind,source=.,target=/tmp/cumem-ipc,ro \
+    cc -O2 -fPIC -shared -Wall -Wextra -Werror \
+      -I/usr/local/cuda/include \
+      /tmp/cumem-ipc/cumem_shareable_interposer.c -ldl -pthread \
+      -o /opt/glm53-runtime/libcumem-shareable.so \
+    && cp /tmp/cumem-ipc/cumem_shareable_interposer.c \
+      /opt/glm53-runtime/cumem_shareable_interposer.c \
+    && cp -a /tmp/cumem-ipc/payload/site-packages/. \
+      /opt/glm53-venv/lib/python3.12/site-packages/ \
+    && cp /tmp/cumem-ipc/source-manifest.json \
+      /opt/glm53-runtime/official-lmcache-port-manifest.json \
+    && cp /tmp/cumem-ipc/verify_cumem_ipc.py \
+      /usr/local/bin/verify-glm53-cumem-ipc \
+    && chmod 0555 /usr/local/bin/verify-glm53-cumem-ipc \
+    && /usr/local/bin/verify-glm53-cumem-ipc --build-check
+
+ENV LD_PRELOAD=/opt/glm53-runtime/libcumem-shareable.so
+
+LABEL io.github.devinkuhn.glm53.cumem-ipc.base-image-id="${BASE_IMAGE_ID}" \
+      io.github.devinkuhn.glm53.cumem-ipc.protocol="posix-fd-scm-rights-v1" \
+      io.github.devinkuhn.glm53.cumem-ipc.heartbeat-seconds="5"

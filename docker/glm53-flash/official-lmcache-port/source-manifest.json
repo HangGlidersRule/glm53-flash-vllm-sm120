@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "architecture": "linux/amd64",
+  "base_image_id": "sha256:1e131a3c0f3347ca24286cd24a3a14f8117faed63bebec3c3fe50af682841c91",
+  "donor_image_id": "sha256:75870ba0b54f80886bd8f9eb3db6497875a82c0a511a83f81382ce9a82af7de8",
+  "lmcache": {
+    "version": "0.5.4",
+    "path": "payload/site-packages/lmcache",
+    "dist_info": "payload/site-packages/lmcache-0.5.4.dist-info",
+    "native_extensions": {
+      "cuda_ops.cpython-312-x86_64-linux-gnu.so": "bf3bc464f058797d9930f1cc152eeb351081c098d0a1b8964eaa183085e9f844",
+      "lmcache_fs.cpython-312-x86_64-linux-gnu.so": "83970d97e80f035311ec62026052271839202bf8c5791fd3e2205de9b442d26d",
+      "lmcache_native.cpython-312-x86_64-linux-gnu.so": "7f1d660b6c36555b94dcc132c8102d676ff91e9680029c00900512bb207e440d",
+      "lmcache_redis.cpython-312-x86_64-linux-gnu.so": "55b8e35453b57ffb4c8ac4d415c81b316e052cdfe50b5052bba3a2c579f73c92"
+    }
+  },
+  "cupy": {
+    "distribution": "cupy-cuda13x",
+    "version": "14.0.1",
+    "donor_image_id": "sha256:75870ba0b54f80886bd8f9eb3db6497875a82c0a511a83f81382ce9a82af7de8",
+    "source_path": "/usr/local/lib/python3.12/dist-packages",
+    "target_path": "/opt/glm53-venv/lib/python3.12/site-packages",
+    "packages": [
+      "cupy",
+      "cupy_backends",
+      "cupyx"
+    ],
+    "dist_info": "cupy_cuda13x-14.0.1.dist-info",
+    "record_sha256": "6355efcea20303e5f73bb42c88e7bf9a42071d7210aa3e0cb023611840a240f5",
+    "tree_sha256": "a48ea05a635a065ade9aa90ed01397b3b7c19957de0caa23470fcc6fdc82e081",
+    "file_count": 2429,
+    "call_site": "lmcache/v1/platform/cuda/cache_context.py:GPUCacheContext.__init__",
+    "call_site_api": "cupy.cuda.ExternalStream(torch_stream.cuda_stream, device.index).launch_host_func",
+    "companion_requirements": {
+      "numpy<2.6,>=2.0": {
+        "installed": "2.1.0",
+        "action": "already-present"
+      },
+      "cuda-pathfinder==1.*,>=1.3.3": {
+        "installed": "1.6.0",
+        "action": "already-present"
+      }
+    },
+    "payload_exclusion_reason": "the 193 MB / 2429-file CuPy wheel tree is referenced from the pinned donor image by a build stage instead of being committed; the image verifier re-checks every file against the wheel's own RECORD, which is stronger provenance than a copied blob",
+    "contract": "CuPy 14.0.1 for CUDA 13 is the only package this port adds; Torch, CUDA, vLLM and B12X stay untouched and no requirement is downgraded"
+  },
+  "otel_prometheus_exporter": {
+    "version": "0.65b0",
+    "path": "payload/site-packages/opentelemetry/exporter/prometheus",
+    "dist_info": "payload/site-packages/opentelemetry_exporter_prometheus-0.65b0.dist-info",
+    "donor_image_id": "sha256:ecb0068a1f6cc2cdfc55b148f0c932d1349c2b43f1ca0055f0647b637278bcbc",
+    "wheel_sha256": "3b3d24b586d0ad9712c7b52b7d19c8a9dfbb318b9b284121b5f95e90ed019367",
+    "rejected_donor_version": "0.61b0",
+    "rejection_reason": "official donor exporter 0.61b0 requires opentelemetry-sdk~=1.40.0; this lane's protected OTel API/SDK is 1.44.0 and must not be downgraded",
+    "lmcache_declared_ceiling": "opentelemetry-exporter-prometheus<=0.61b0",
+    "ceiling_deviation_reason": "the protected base already exceeds LMCache's OTel ceiling (api 1.44.0, prometheus_client 0.26.0); 0.65b0 is the exporter matching that protected set, and the image verifier exercises lmcache.v1.mp_observability.otel_init.init_otel_metrics to prove the call site works"
+  },
+  "console_scripts": [
+    "lmcache",
+    "lmcache_controller",
+    "lmcache_server"
+  ],
+  "vllm_python_overlays": [],
+  "mamba_connector_view": {
+    "source": "payload/site-packages/lmcache/integration/vllm/kv_cache_group_edits.py",
+    "source_sha256": "26c03947652b1c85b3303f7dbaad6aa5f1d3ded1fa1988ac237805162c4d6d25",
+    "model_runtime_source": "vllm/v1/kv_cache_interface.py",
+    "model_runtime_sha256": "9f4810a898f2c704382d431f75b67edb3bbb333375c1d3d09c85cbcf2adc1c43",
+    "model_workspace_sha256": "72acc5ae3f61f7ecbebdb3a3a16b7c69c064d6fd7af23a1fcc3cf946bdaee952",
+    "donor_view_source": "vllm/v1/worker/gpu/attn_utils.py",
+    "donor_view_source_sha256": "1dd3dd2826a2cc73005e7baecb71c26de8d56285b35d780716ab11ffe0f8495b",
+    "donor_spec_source": "vllm/v1/kv_cache_interface.py",
+    "donor_spec_source_sha256": "54a761dd60907945c8f3bfc450b1264033013b83b204320581961f887b03e5b0",
+    "contract": "vLLM and KDA retain the proven content-sized Mamba tensor; only the connector-owned cache dict receives a zero-copy padded [NB,1,BS,CS] view with the physical page stride, including blocks-first BLHNC/BLNHC pools"
+  },
+  "padded_packed_stride": {
+    "format": "NL_X_NB_NH_BS_CS",
+    "format_id": 12,
+    "runtime_before_sha256": "659fd0f7c980e405ec6086004c8e912b4371577b4089bbc25610fe23fcfcba5b",
+    "runtime_after_sha256": "71f6e2a740a082955a59df3284fa13dc67d123d61268a3a71c986a4488477df4",
+    "patch": "patch_lmcache_padded_packed_stride.py",
+    "patch_sha256": "b392bee8a44b25cbac81ceb7dfd4063fedf4c939ddfd4b7bfca6aa7f09153725",
+    "slot_runtime_sources": {
+      "lmcache/v1/gpu_connector/gpu_connectors.py": {
+        "before_sha256": "5ae3307a1eef4d66f02c848a3826a97a3895cb125f95da425c2d0eb7614bfe2d",
+        "after_sha256": "94b230d6ac7cb2fb1676a54a52dfdd322553180729e0eb812d9371d4a494a221"
+      },
+      "lmcache/v1/platform/torch_ops.py": {
+        "before_sha256": "c7267f48f2ea5a8c1f32e03c528e6b6f2f6b99f1df6ef1e4d622be59b899eb1f",
+        "after_sha256": "5df72787a4ed23e126d260f0ad3fa753599866ef6ae41acf3e9777bcc14f859f"
+      }
+    },
+    "slot_runtime_patch": "patch_lmcache_slot_stride.py",
+    "slot_runtime_patch_sha256": "f33548a95dbf5a068caf9164b6a7928928fef36c3f4dc168cacb17968fc99fce",
+    "cuda_ops_source_repo": "https://github.com/LMCache/LMCache.git",
+    "cuda_ops_source_commit": "3e11b8ed191631e6f098b8038235823f1a410b24",
+    "cuda_ops_patch": "lmcache_cuda_ops_odd_width.patch",
+    "cuda_ops_patch_sha256": "c131443c9493581e0b442b37329f77f40c8349cce6e13d28b66f663f076c22ac",
+    "cuda_ops_slot_stride_patch": "lmcache_cuda_ops_slot_stride.patch",
+    "cuda_ops_slot_stride_patch_sha256": "8b391b6f1b7183118e7b8493ebbe48164781687e66fd833b1f528da6c053a856",
+    "cuda_ops_before_sha256": "b72c58c37dafc8ce0fd16f1c3508f669dc79a038b55c89f89d9bd5170c84d527",
+    "cuda_ops_after_sha256": "bf3bc464f058797d9930f1cc152eeb351081c098d0a1b8964eaa183085e9f844",
+    "cuda_arch": "sm_120a",
+    "contract": "format 12 uses tensor.stride(0) as its physical block step in both MP block and in-process slot transfers; odd 561-byte packed heads use the native uint8 transfer path"
+  },
+  "engine_driven_hybrid_groups": {
+    "wire_order": "object_group_id ascending; each payload sequence selects block_ids[engine_group_idx]",
+    "atomicity": "all registered object groups for a cache-key range are prepared, gathered, committed, and retrieved as one operation",
+    "sources": {
+      "lmcache/v1/distributed/admission.py": "40b61e5209de71a8dc0226b7c9d3de00b5870f6042d027c5da35f9f456146d54",
+      "lmcache/v1/distributed/config.py": "d449bb7e8371d3830b61332de5d2f96bd354f06a4772caeae719f14ef5211a6c",
+      "lmcache/v1/distributed/l1_manager.py": "63b6f756941f83328322ec04789e404f7c256b89094d8da078e680ab5999f5b1",
+      "lmcache/v1/distributed/storage_manager.py": "475d0e1607ec503bf29193ec095eb2cfc67e941698ea990cad241a05b369218d",
+      "lmcache/v1/distributed/storage_controllers/eviction_controller.py": "908a22316ef6e0258a283e629079cb23ea27ab644a313779b867a01b943bdb7d",
+      "lmcache/v1/multiprocess/custom_types.py": "a17aca169d443e86231863c88e1092721cc5d3c17b1f0ca04d888aff3af032eb",
+      "lmcache/v1/multiprocess/transfer_context/base.py": "98d3e0aedc8dcbb6272ef436d0762a3026c10947c115dd86aeae336535d6829b",
+      "lmcache/v1/multiprocess/transfer_context/worker_transfer.py": "dbf81b9a3fa7f9f2ecdc314c4a2e728ab4dbd4a11e4dea7241a37b44fa92ca19",
+      "lmcache/v1/multiprocess/transfer_context/async_engine_driven.py": "ad860902b11ed2d2dbfcf3e91e73dead952b9287ed7290a216a60d5a404cad51",
+      "lmcache/v1/multiprocess/transfer_context/pickle.py": "56c105a3418e45dd35980e2e737d47b601aa4849cd057dd59676b7d82d5a671a",
+      "lmcache/v1/multiprocess/transfer_context/shm.py": "88d82d0ef6b360288bcc560e55d0de6796e2da29863d92cb254572dfb40bdca0",
+      "lmcache/v1/multiprocess/modules/engine_driven_transfer.py": "a9a00cfc4a796643f2fe9eb82705b49b57c928a648eb7f02d444651784e34852",
+      "lmcache/v1/multiprocess/modules/server_transfer.py": "95fe2ccb4f26370ff31e5d2bb2bb8fe626616fa40c04d142721c5d6ef50d0cf6"
+    },
+    "native_verifier": "bounded L1 above 0.85 watermark; four TP ranks; atomic reserve/evict/retry/commit/retrieve; GLM-5.3 groups 12/11/11/12; int8 561/561/561 and uint8 528; first/final block and padding canaries; zero leaked locks or partial objects"
+  },
+  "eviction_backpressure": {
+    "base_image_id": "sha256:5ad5ee36653fa4e8bd075f0cf523b1024bb42979f1abe38c4e6d09b1bf2721e9",
+    "default_timeout_seconds": 8.0,
+    "retryable_failure": "L1Error.OUT_OF_MEMORY only",
+    "non_retryable_failures": [
+      "duplicate key",
+      "read/write lock conflict",
+      "invalid layout"
+    ],
+    "metrics": [
+      "lmcache_mp.l1_admission_waits",
+      "lmcache_mp.l1_admission_retries",
+      "lmcache_mp.l1_admission_successes_after_eviction",
+      "lmcache_mp.l1_admission_exhausted_timeouts"
+    ]
+  },
+  "cumem_cuda_ipc": {
+    "base_image_id": "sha256:7d5efdc4af6ceaa61deeaa529963718da099837ca4e04742fb09f5fe78129251",
+    "protocol_version": 1,
+    "handle_type": "CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR",
+    "descriptor_transport": "pickle metadata plus mode-0600 same-UID AF_UNIX SCM_RIGHTS broker in a validated shared mount",
+    "broker_directory_env": "LMCACHE_CUMEM_BROKER_DIR",
+    "broker_root_contract": "pre-existing writable same-UID non-symlink directory mounted at the same absolute path in exporter and importer",
+    "verifier_sha256": "03b69a7a162d60ff952c68a6e311f14c442806a0ecf51ed03334779376035e16",
+    "allocation_contract": "LD_PRELOAD interposes cuMemCreate to require POSIX-FD handles, including replacing driver-selected FABRIC handles, while preserving vLLM allocation ownership",
+    "mapping_contract": "one server-side VA reservation/import per allocation_id with alias refcounts; tensor views preserve allocation-relative storage offset, physical storage extent, shape, stride, dtype, and device UUID",
+    "fallback_contract": "auto may select engine-driven only when cuMem export fails before REGISTER; forced lmcache_driven fails closed and registered contexts never switch mid-request",
+    "sources": {
+      "cumem_shareable_interposer.c": "3b7d2b152938ed0e59ae602cf90452ee5d835192e4daae4a2fc86cdf55c77d5a",
+      "lmcache/v1/platform/cuda/cumem_ipc.py": "2d14dfa37c8f3bcde5856c2527f067a143416c1913b31b27856cfea578efadd1",
+      "lmcache/v1/platform/cuda/ipc_wrapper.py": "ec76793b4ae51835f37201fef08479d39efdbe7a41d76a704f696fa4c73c46a9",
+      "lmcache/v1/platform/cuda/cache_context.py": "887ca699f4040dc8aaf3abdf3793dcf7d68f5b983c5a35b9acfdd138efe30431",
+      "lmcache/v1/platform/kv_wrap.py": "b8d8a80eeb0580b3344a81576d04123f6d4c693f14c3509421bcfa659b8ee1a3",
+      "lmcache/v1/multiprocess/transfer_context/worker_transfer.py": "dbf81b9a3fa7f9f2ecdc314c4a2e728ab4dbd4a11e4dea7241a37b44fa92ca19",
+      "lmcache/v1/multiprocess/modules/lmcache_driven_transfer.py": "d280db76b9e0c5fbf7b229d2a5ced887d826afb59140a3e2e1b5bd65356fd9ee",
+      "lmcache/integration/vllm/vllm_multi_process_adapter.py": "7547fa8199b3907d94f48aafb6ff3d24ed4c4d921ce70c329296eaa1c8938018"
+    },
+    "native_verifier": "two distinct containers first prove exporter-private /tmp rejection and shared-bind SCM_RIGHTS transfer; then one server PID proves partial-registration cleanup, imports one bounded cuMem allocation with four aliases from each GPU 0-3 through LMCACHE_CUMEM_BROKER_DIR, unregisters to zero allocation and alias refs plus bounded context-only NVML residency and released imported memory, re-registers without restarting, repeats bidirectional and padding canaries, and performs final cleanup without destroying reusable CUDA contexts"
+  },
+  "dcp_interleave_layout": {
+    "upstream_pr": "LMCache/LMCache#4809",
+    "version": 1,
+    "group_spans": {
+      "attention_dcp4": 9216,
+      "mamba_replicated": 2304,
+      "scheduler_lcm": 9216
+    },
+    "cache_identity": "##lmcache-dcp-layout-v1-d4-interleave4",
+    "legacy_identity": "preserved when DCP is disabled or interleave is 1",
+    "sources": {
+      "lmcache/integration/vllm/dcp_layout.py": "56999cd19717b88f1287a169d3448bdd46e07767417e55d3a392cb9e5e5d0944",
+      "lmcache/integration/vllm/kv_cache_group_edits.py": "26c03947652b1c85b3303f7dbaad6aa5f1d3ded1fa1988ac237805162c4d6d25",
+      "lmcache/integration/vllm/lmcache_mp_connector.py": "4a9a74a026542fde65d3962cbd7c9f26504d16fb3e0eae9385b8babb2c30384f"
+    }
+  },
+  "allocation_trace": {
+    "vllm/v1/kv_cache_interface.py": {
+      "custom_sha256": "9f4810a898f2c704382d431f75b67edb3bbb333375c1d3d09c85cbcf2adc1c43",
+      "donor_sha256": "54a761dd60907945c8f3bfc450b1264033013b83b204320581961f887b03e5b0"
+    },
+    "vllm/v1/core/kv_cache_utils.py": {
+      "custom_sha256": "55cbbdf157d8879add556cabcdec513f780764b13cedb614c7c757ff7d9edd85",
+      "donor_sha256": "f1c553daa9f214e03126fe30de9c89e764b0a5168464e66fd9f739e168ffffc7"
+    },
+    "vllm/v1/worker/utils.py": {
+      "custom_sha256": "066555c3f4a5a9df55d2eaea22db40e3c98523a2279964649251537c0a923a4f",
+      "donor_sha256": "3dcd6ad34ee1d1db2875f7f7dd51d90ee0e64041ab282180687770a38b26acb1"
+    },
+    "vllm/v1/worker/gpu/attn_utils.py": {
+      "custom_sha256": "079a6760009ad01476bba322d0727602d66e0ee277a259d0bec3bcef8c07348b",
+      "donor_sha256": "1dd3dd2826a2cc73005e7baecb71c26de8d56285b35d780716ab11ffe0f8495b"
+    },
+    "vllm/v1/worker/gpu/model_runner.py": {
+      "custom_sha256": "be17cf4c5629f3671d40f31a1f31005fb8806f7aad8a7c25e3a0e0679b1c97a3",
+      "donor_sha256": "f84255d75435e84f44972d3fd25e53447f9d4d2edd8bff4f8c19dfb793448415"
+    },
+    "vllm/v1/worker/gpu_model_runner.py": {
+      "custom_sha256": "699ecba3b6cc4a96d32621ee00d078b9dde8f4f82844ac2c5d8ec40c5e81a9e7",
+      "donor_sha256": "5be64e11d25f9802a1970089e9203ae4b18977b340471a6d0761f0274b54c4b6"
+    },
+    "vllm/v1/attention/backends/mamba_attn.py": {
+      "custom_sha256": "9658330915daf4f8019a214317eb4be366eb52fd75fce8075cbb80d9ed7d3f6c",
+      "donor_sha256": "9658330915daf4f8019a214317eb4be366eb52fd75fce8075cbb80d9ed7d3f6c"
+    },
+    "vllm/model_executor/layers/mamba/abstract.py": {
+      "custom_sha256": "fcbc762e9a216c6a1e90dd34f31e004d5cc8b462a5567cba25ec0284ede711be",
+      "donor_sha256": "7b53ee512a12067d323d9ebd4f877297dbea7800d476130d6442fb0ea5eee202"
+    },
+    "vllm/models/glm5next/nvidia/model.py": {
+      "custom_sha256": "8d784a7e190cff950f64e20d0b14eeda8507cd5dcc5ca4d1c3e36037ea48ef5b",
+      "donor_sha256": "ca6320e867b41a90b7c007d9d91021ac8bc1379292a98e8acb5ff9d01b24c2ea"
+    }
+  }
+}

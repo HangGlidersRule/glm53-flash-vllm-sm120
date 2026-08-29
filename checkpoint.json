@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "name": "devinkuhn/glm53-flash-vllm-sm120",
+  "status": "experimental-community-derivative",
+  "official": false,
+  "recommended": false,
+  "source": {
+    "checkpoint_commit": "96598dc29401c1254e1c6702a2f0d773747d073a",
+    "phase": "D10",
+    "d11_included": false
+  },
+  "image": {
+    "local_immutable_id": "sha256:3d4b98348b854f1f9cc4391bf81bcd05ea8f7dceb32c3abccd7fb88906263a35",
+    "public_registry_reference": "Not published",
+    "root_runtime_id": "sha256:9730a320ca290a4fc534de0650b5f509fd969d690e2344987b4f08cfd9ffa883",
+    "architecture": "linux/amd64",
+    "ancestor": "nvcr.io/nvidia/pytorch@sha256:957c0efe3102b45e5b430625b64b3fe131c49013729af0c34f5c71e906d3cf77"
+  },
+  "model": {
+    "repository": "zai-org/GLM-5.3-Flash",
+    "revision": "3f1971b7b5f7a528c9c4ef6212c8785298a8c24a",
+    "weights": "official-fp8-unchanged",
+    "selective_bf16_exclusions_preserved": true
+  },
+  "components": {
+    "vllm": {
+      "repository": "https://github.com/local-inference-lab/vllm.git",
+      "commit": "479f2eef391516a6e5aedafc5783867b6b77ade9"
+    },
+    "b12x": {
+      "repository": "https://github.com/local-inference-lab/b12x.git",
+      "commit": "2fcf23a0ce269be27b2e03fece73d46e90e6aeea"
+    },
+    "flashinfer": {
+      "repository": "https://github.com/voipmonitor/flashinfer.git",
+      "commit": "1ac6942776b383c6b03c7a5805a22e72a3e3349f",
+      "version": "0.6.18+cu133"
+    },
+    "cutlass": {
+      "repository": "https://github.com/NVIDIA/cutlass.git",
+      "commit": "6c65a175668952f09bcbf66cb97a8de1b734b4a0",
+      "version": "4.6.2"
+    },
+    "lmcache": {
+      "repository": "https://github.com/LMCache/LMCache.git",
+      "source_commit": "3e11b8ed191631e6f098b8038235823f1a410b24",
+      "version": "0.5.4"
+    }
+  },
+  "verified_environment": {
+    "gpus": {
+      "count": 4,
+      "model": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "compute_capability": "SM120",
+      "memory_gib_each": 96
+    },
+    "driver": "595.71.05",
+    "os": "amd64 Linux",
+    "docker": "29.7.1",
+    "cuda_runtime": "13.0.1"
+  },
+  "tested_configuration": {
+    "tensor_parallel_size": 4,
+    "decode_context_parallel_size": 4,
+    "cp_kv_cache_interleave_size": 4,
+    "max_model_len": 1048576,
+    "max_num_seqs": 4,
+    "speculative_tokens": 3,
+    "attention_backend": "B12X sparse MLA",
+    "linear_backend": "B12X",
+    "moe_backend": "Humming FP8",
+    "pcie_all_reduce": "B12X",
+    "target_cudagraph_mode": "FULL",
+    "speculator_cudagraph_mode": "FULL",
+    "lmcache": {
+      "version": "0.5.4",
+      "ram_tier_gib": 48,
+      "transport": "CUDA IPC",
+      "gpu_registrations": 4
+    }
+  },
+  "validation": {
+    "source_d10_static_tests": {
+      "passed": 333,
+      "skipped": 8,
+      "ran_in_public_export": false
+    },
+    "public_export_tests": {
+      "passed": 188,
+      "skipped": 8
+    },
+    "no_lmcache_native_true_full_smoke": {
+      "passed": true,
+      "output": "coherent raw output"
+    },
+    "kv_profiles": {
+      "3.0_gib_per_rank": {
+        "kv_tokens": 1682598,
+        "exact_1m_capacity_multiple": 1.6,
+        "short_output_coherent": true,
+        "mappings": 4,
+        "free_mib_per_gpu_before_later_stress": [401, 440],
+        "free_mib_per_gpu_after_benchmark": [29, 70],
+        "long_204k_prefill": "failed: request-time 144 MiB DCP all-gather OOM"
+      },
+      "2.75_gib_per_rank": {
+        "kv_tokens": 1544414,
+        "exact_1m_capacity_multiple": 1.47,
+        "health_http_status": 200,
+        "mappings": 4,
+        "free_mib_per_gpu_before_later_stress": [665, 704],
+        "long_context": "Not tested"
+      }
+    },
+    "performance_claim": "D10 C1 benchmark invalidated; not a final performance claim"
+  },
+  "limitations": [
+    "Experimental community derivative; not official or recommended",
+    "D10 C1 decode regression of approximately 22 tok/s is unresolved",
+    "D11 work is not included",
+    "LMCache cold store/reload is not qualified",
+    "Short LMCache requests emitted store errors",
+    "A 204k LMCache store attempt OOMed before storing",
+    "The 3.0 GiB profile reached unsafe post-benchmark free VRAM and failed 204k",
+    "The 2.75 GiB profile has no long-context request evidence",
+    "Integrated C8 with true FULL graphs is not tested",
+    "NVFP4 KV is unsupported on the custom B12X sparse-MLA backend",
+    "Optional triton_kernels.matmul_ogs import warning remains nonfatal",
+    "Public registry image is not published"
+  ],
+  "support": {
+    "owner": "Devin Kuhn",
+    "issue_tracker": "https://github.com/devinkuhn/glm53-flash-vllm-sm120/issues",
+    "dedicated_thread": "UNKNOWN — needs verification"
+  }
+}

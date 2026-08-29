@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "recorded_at_utc": "2026-08-29T04:39:58Z",
+  "base_image_id": "sha256:9730a320ca290a4fc534de0650b5f509fd969d690e2344987b4f08cfd9ffa883",
+  "rejected_experimental_image_id": "sha256:0c9c2f5bacc8c49b71d0da9491deaba756c8614f738d91d6786e3b3d1d37c5c2",
+  "architecture": "linux/amd64",
+  "runtime": {
+    "model": "GLM-5.3-Flash official FP8 unchanged",
+    "tensor_parallel_size": 4,
+    "decode_context_parallel_size": 4,
+    "cp_kv_cache_interleave_size": 4,
+    "num_speculative_tokens": 3,
+    "max_model_len": 1048576,
+    "max_num_batched_tokens": 4096,
+    "max_num_seqs": 8,
+    "kv_cache_memory_bytes_per_rank": 4294967296,
+    "requested_cudagraph_mode": "FULL",
+    "effective_cudagraph_mode": "FULL_DECODE_ONLY"
+  },
+  "capacity": {
+    "kv_cache_tokens": 2243464,
+    "full_context_concurrency": 2.14,
+    "initial_free_memory_gib_per_rank": [
+      93.94,
+      93.94,
+      93.94,
+      93.9
+    ]
+  },
+  "result": {
+    "status": "rejected-fail-closed",
+    "phase": "decode warmup after model load and KV-cache allocation",
+    "error": "CUDA error: an illegal memory access was encountered",
+    "first_synchronous_site": "vllm/models/glm5next/nvidia/pooled_indexer.py:463 pool_ids.fill_(-1)",
+    "failing_rank": "TP3_DCP3",
+    "api_ready": false,
+    "oom": false,
+    "full_mode_without_downgrade": false
+  },
+  "support_trace": {
+    "gdn": "AttentionCGSupport.UNIFORM_BATCH; forced FULL downgraded",
+    "b12x_glm_sparse_mla_experiment": "AttentionCGSupport.ALWAYS; native decode warmup reached illegal memory access in the GLM pooled selector",
+    "sparse_swa": "not selected",
+    "deepseek_v4_always_builders": "not selected by GLM-5.3"
+  },
+  "blocked_scenarios": [
+    "C1 decode",
+    "uniform C8 decode",
+    "mixed decode plus chunked prefill",
+    "changed request counts and shapes",
+    "MTP3 replay",
+    "exact coherent completion",
+    "LMCache connector registration"
+  ],
+  "decision": "Do not ship or advertise AttentionCGSupport.ALWAYS for the selected GLM-5.3 builders. The exact four-GPU DCP4/interleave4 runtime failed before readiness with an illegal memory access."
+}

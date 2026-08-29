@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "architecture": "linux/amd64",
+  "base_image_id": "sha256:32c3cdc917d649fad0877c3bc96828df1fd00579e3c07ec27ac6b2427476beff",
+  "sources": {
+    "vllm_commit": "479f2eef391516a6e5aedafc5783867b6b77ade9",
+    "b12x_commit": "2fcf23a0ce269be27b2e03fece73d46e90e6aeea",
+    "reference_commit": "dc6b4fdd68005ab6ee0b1decfa4ebb8384393d37"
+  },
+  "patch": {
+    "file": "patch_vllm_cache_seqlens.py",
+    "sha256": "0a3779388cc5d3e404249d74b7794f68332c05662ce01bfc61437818da4e8c6c",
+    "source_before_sha256": "519d592b8732c05d974b5d5fe03d06d003015732b71173b198b9f71934d83914",
+    "source_after_sha256": "4655446f06df11fb8c66c6fc979b8c60e5165195182e1d59ad08d99c7b77f5c4",
+    "boundary": "vllm B12X sparse-MLA adapter",
+    "reason": "B12X max_batch is request metadata capacity; preserve one DCP-local sequence length per request instead of expanding lengths to scheduled query-token rows"
+  },
+  "workspace_patch": {
+    "file": "patch_vllm_profile_workspace.py",
+    "sha256": "dfdc9b9de8105ddb8ec5f380387fcee8559d667f3879932900aca44822c11103",
+    "source_before_sha256": "ea8bdd2bd23f61811001a879623218f4a6c678f1e566946f1d6098d3e01f688d",
+    "source_after_sha256": "85424c6662cf7e73e7f7d002216f3f897d1c7eb88f3d3e2056e7ed2ad9bc1ecf",
+    "boundary": "vllm B12X C4 indexer profile reservation",
+    "reason": "the live paged top-k path never materializes full logits, so profiling must not reserve an 8192-by-1M float32 tensor"
+  },
+  "runtime_profile": {
+    "file": "serve-official-fp8",
+    "sha256": "ba37fd3df288bc29e6268bc94a29c872f08bd7c8a764b16e0419631efa6d4446"
+  },
+  "contracts": {
+    "max_model_len": 1048576,
+    "max_num_seqs": 8,
+    "max_num_batched_tokens_exercised": [4096, 8192],
+    "mtp_tokens": 3,
+    "dcp_profiles_exercised": [1, 4],
+    "live_prefill_decode_shared_builder": true,
+    "checkpoint": "official-fp8-unchanged"
+  },
+  "qualification": {
+    "live_passed": {
+      "decode_context_parallel_size": 1,
+      "max_num_batched_tokens": 4096,
+      "requested_cudagraph_mode": "FULL",
+      "effective_cudagraph_mode": "FULL_DECODE_ONLY"
+    },
+    "unqualified": {
+      "decode_context_parallel_size": 4,
+      "max_num_batched_tokens": 8192,
+      "reason": "B12X indexer graph profiling requested an 8 GiB workspace per GPU with approximately 4.3 GiB free"
+    }
+  }
+}

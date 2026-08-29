@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "architecture": "linux/amd64",
+  "base": {
+    "image": "nvcr.io/nvidia/pytorch",
+    "release": "26.07-py3",
+    "index_digest": "sha256:2140e699b3beaf7f96a0081fd9c9406bc3832b435cdb60dfa2d261f7d2f34a1c",
+    "amd64_digest": "sha256:957c0efe3102b45e5b430625b64b3fe131c49013729af0c34f5c71e906d3cf77",
+    "cuda": "13.3",
+    "torch": "2.13.0a0+9186a08b2c.nv26.07"
+  },
+  "sources": {
+    "vllm": {
+      "repository": "https://github.com/local-inference-lab/vllm.git",
+      "branch": "codex/glm53-dflash2-perf-015dcd42-20260828",
+      "commit": "479f2eef391516a6e5aedafc5783867b6b77ade9",
+      "tree": "bbe1d1f078ef027e93b2eb7f0a9db04a5b52a956",
+      "integration_tree": "e75bcfd6639ea34b07be39e83eff396e3404fc29",
+      "version": "0.1.dev0+glm53.fp8perf.479f2ee"
+    },
+    "b12x": {
+      "repository": "https://github.com/local-inference-lab/b12x.git",
+      "commit": "2fcf23a0ce269be27b2e03fece73d46e90e6aeea",
+      "tree": "58a046fc8faa747346f40f87166cda7e0f67ff47",
+      "version": "1.3.0"
+    },
+    "flashinfer": {
+      "repository": "https://github.com/voipmonitor/flashinfer.git",
+      "commit": "1ac6942776b383c6b03c7a5805a22e72a3e3349f",
+      "tree": "641389e5ae3d06d7e29d22bfd42d78f0d016e78f",
+      "version": "0.6.18+cu133"
+    },
+    "cutlass": {
+      "repository": "https://github.com/NVIDIA/cutlass.git",
+      "tag": "v4.6.2",
+      "commit": "6c65a175668952f09bcbf66cb97a8de1b734b4a0",
+      "tree": "52d7e0df80589e84c4c7c08eba864e4c00a3f64a",
+      "version": "4.6.2"
+    }
+  },
+  "patches": {
+    "vllm_cutlass_block_fp8_output_padding": {
+      "file": "patch_vllm_cutlass.py",
+      "sha256": "7467c1032daa9314acd2d98d95bc1e41b2fc8dc8a60c04686aa608d58febcf72",
+      "source_before_sha256": "d01b6fe09e3c3fa3991045f6ac7b469a58a550c56426ffd8900badbbe7e5355b",
+      "source_after_sha256": "860ae4456c73d10443776dc96ea964497203df8b9934ab6556ead4c5f1d2101b",
+      "reason": "CUTLASS SM120 block-FP8 requires N aligned to its 128-row scale tile; pad 6288 to 6400 and slice the logical output"
+    },
+    "b12x_sparse_workspace_bound": {
+      "file": "patch_vllm_sparse_workspace.py",
+      "sha256": "49691a3f59a43d00afbe664f1702b288b03f395cbf34f4446ace30475422bb28",
+      "source_before_sha256": "c887149aea69f9cd5f4bde330a8cea06258f6a079d5eb7fd550ddf0cd7f66c78",
+      "source_after_sha256": "519d592b8732c05d974b5d5fe03d06d003015732b71173b198b9f71934d83914",
+      "reason": "B12X Caps.max_batch describes request rows; bind it to max_num_seqs=8 instead of max_num_batched_tokens=8192 to eliminate the 17.07-GiB metadata workspace"
+    },
+    "vllm_selective_fp8": {
+      "file": "patch_vllm_fp8_ignore.py",
+      "sha256": "6c6f5c12a82bfcef9f22a0ea50b12a78ddd51bfd511779280cb1ae1f54e9bcc5",
+      "source_before_sha256": "2be6e530b0a9ba4388b17db3a810b7dbd0bf493846b8549e0c7a41e01d026dc9",
+      "source_after_sha256": "1e964854893b2efc7e559d0cb5c611744db5c0ba99cbbc1d25d8c28a5eb80d5f",
+      "verifier": "verify_selective_fp8.py",
+      "verifier_sha256": "f61e3a6e8ce8075bbe803cec2edbb2d5c8446f9caa637ce5dc39243dcf69e38e",
+      "reason": "Normalize native and multimodal GLM wrapper prefixes and map the packed KDA projection to the official checkpoint modules_to_not_convert contract"
+    },
+    "vllm_linear_backend_shape_fallback": {
+      "file": "patch_vllm_linear_fallback.py",
+      "sha256": "a668e5a5b806c966c4aebeefcb111c5871d201e5715eac8fd95bfe35053d43f6",
+      "source_before_sha256": "d48ed3f9fbca72118df9fea6b5a54771675ec00c734bd12c1bbb6a62727f9529",
+      "source_after_sha256": "bfd0dee4428c0cccdebaf1a4e4f0f05b1aa6be05c4c4f6bfcd39c51b23ca4cf3",
+      "reason": "Prefer B12X only when its FP8 kernel supports the layer shape, then retain normal per-shape scaled-MM fallbacks"
+    }
+  },
+  "runtime": {
+    "weights": "official-fp8-unchanged",
+    "selective_fp8": "checkpoint-modules-to-not-convert",
+    "tensor_parallel_size": 4,
+    "decode_context_parallel_size": 4,
+    "cp_kv_cache_interleave_size": 4,
+    "attention_backend": "B12X",
+    "prefix_caching": true,
+    "linear_backend": "b12x",
+    "target_moe_backend": "humming",
+    "target_moe_reason": "Pinned B12X fused MoE supports FP4/FP6 weight sources only; pinned vLLM rejects b12x for unchanged FP8 experts",
+    "draft_attention_backend": "B12X",
+    "draft_moe_backend": "humming",
+    "b12x_pcie_allreduce": true,
+    "checkpoint_scope": "D10 TP4/DCP4/interleave4 source base; performance receipts excluded from public export",
+    "cutlass_block_fp8": {
+      "architecture": "sm_120a",
+      "projection": "in_proj_qkvgfab",
+      "runtime_routing": "bf16-excluded-by-checkpoint",
+      "shape": {
+        "m": [1, 2048],
+        "n": 6288,
+        "k": 4096
+      },
+      "activation_scale_group": [1, 128],
+      "weight_scale_group": [128, 128],
+      "deepgemm_supported": false,
+      "enablement": "qualified-native-sm120",
+      "qualification": {
+        "weight_source": "official-layer-0-tp-rank-0",
+        "deterministic": true,
+        "nan_or_inf": false,
+        "max_relative_rmse": 0.037770826369524,
+        "min_cosine": 0.9992921352386475
+      }
+    }
+  }
+}

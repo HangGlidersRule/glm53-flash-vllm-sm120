@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROFILE="${GLM53_RUNTIME_PROFILE:-official-fp8-mtp3-performance}"
+MODEL_PATH="${MODEL_PATH:-/model}"
+SERVED_MODEL_NAME="${SERVED_MODEL_NAME:-glm-5.3-flash}"
+HOST="${HOST:-0.0.0.0}"
+PORT="${PORT:-5021}"
+B12X_PCIE_ALLREDUCE="${B12X_PCIE_ALLREDUCE:-}"
+DCP_SIZE="${GLM53_DECODE_CONTEXT_PARALLEL_SIZE:-}"
+
+case "${PROFILE}" in
+  official-fp8-mtp3-dcp1-speed)
+    expected_allreduce=0
+    expected_dcp_size=1
+    speculative_tokens=3
+    max_num_batched_tokens=4096
+    max_num_seqs=8
+    dcp_args=(--decode-context-parallel-size 1)
+    graph_args=(--compilation-config '{"cudagraph_mode":"FULL"}')
+    target_moe_backend=humming
+    linear_backend=b12x
+    draft_backends=',"moe_backend":"humming","attention_backend":"B12X"'
+    ;;
+  official-fp8-mtp3-performance)
+    expected_allreduce=0
+    expected_dcp_size=4
+    speculative_tokens=3
+    max_num_batched_tokens=8192
+    max_num_seqs=8
+    dcp_args=(
+      --decode-context-parallel-size 4
+      --cp-kv-cache-interleave-size 4
+    )
+    graph_args=(--compilation-config '{"cudagraph_mode":"FULL"}')
+    target_moe_backend=humming
+    linear_backend=b12x
+    draft_backends=',"moe_backend":"humming","attention_backend":"B12X"'
+    ;;
+  official-fp8-mtp3-performance-ar)
+    expected_allreduce=1
+    expected_dcp_size=4
+    speculative_tokens=3
+    max_num_batched_tokens=8192
+    max_num_seqs=8
+    dcp_args=(
+      --decode-context-parallel-size 4
+      --cp-kv-cache-interleave-size 4
+    )
+    graph_args=(--compilation-config '{"cudagraph_mode":"FULL"}')
+    target_moe_backend=humming
+    linear_backend=b12x
+    draft_backends=',"moe_backend":"humming","attention_backend":"B12X"'
+    ;;
+  official-fp8-mtp5-eager-rollback)
+    expected_allreduce=0
+    expected_dcp_size=4
+    speculative_tokens=5
+    max_num_batched_tokens=2048
+    max_num_seqs=2
+    dcp_args=(
+      --decode-context-parallel-size 4
+      --cp-kv-cache-interleave-size 4
+    )
+    graph_args=(--enforce-eager)
+    target_moe_backend=auto
+    linear_backend=auto
+    # The qualified MTP5 lane resolved draft backends by inheritance from the
+    # target; pinning them here would ship a rollback that never ran.
+    draft_backends=''
+    ;;
+  *)
+    echo "unknown GLM53_RUNTIME_PROFILE: ${PROFILE}" >&2
+    exit 2
+    ;;
+esac
+
+DCP_SIZE="${DCP_SIZE:-${expected_dcp_size}}"
+if [[ "${DCP_SIZE}" != "${expected_dcp_size}" ]]; then
+  echo "${PROFILE} requires DCP${expected_dcp_size}, got ${DCP_SIZE}" >&2
+  exit 2
+fi
+
+if [[ -n "${B12X_PCIE_ALLREDUCE}" && "${B12X_PCIE_ALLREDUCE}" != "${expected_allreduce}" ]]; then
+  echo "${PROFILE} requires B12X_PCIE_ALLREDUCE=${expected_allreduce}" >&2
+  exit 2
+fi
+
+# B12X_PCIE_ALLREDUCE is a profile input. vLLM consumes the variables below.
+export VLLM_ENABLE_PCIE_ALLREDUCE="${expected_allreduce}"
+export VLLM_PCIE_ALLREDUCE_BACKEND=b12x
+export VLLM_ATTENTION_BACKEND=B12X
+export B12X_ENABLE_FP6=0
+export B12X_ENABLE_NVFP4=0
+
+printf -v speculative_config \
+  '{"method":"mtp","num_speculative_tokens":%s%s}' \
+  "${speculative_tokens}" "${draft_backends}"
+
+command=(
+  vllm serve "${MODEL_PATH}"
+  --served-model-name "${SERVED_MODEL_NAME}"
+  --host "${HOST}"
+  --port "${PORT}"
+  --trust-remote-code
+  --dtype bfloat16
+  --attention-backend B12X
+  --moe-backend "${target_moe_backend}"
+  --linear-backend "${linear_backend}"
+  --tensor-parallel-size 4
+  "${dcp_args[@]}"
+  --distributed-executor-backend mp
+  --gpu-memory-utilization 0.90
+  --kv-cache-memory 7516192768
+  --max-model-len 1048576
+  --max-num-seqs "${max_num_seqs}"
+  --block-size 2304
+  --kv-cache-dtype fp8_e4m3
+  --max-num-batched-tokens "${max_num_batched_tokens}"
+  --enable-prefix-caching
+  --enable-chunked-prefill
+  --async-scheduling
+  --speculative-config "${speculative_config}"
+  "${graph_args[@]}"
+  --reasoning-parser glm45
+  --tool-call-parser glm47
+  --enable-auto-tool-choice
+  --default-chat-template-kwargs '{"reasoning_effort":"high"}'
+)
+
+if [[ "${1:-}" == "--render-argv" ]]; then
+  printf '%q ' "${command[@]}"
+  printf '\n'
+  printf 'VLLM_ENABLE_PCIE_ALLREDUCE=%q\n' "${VLLM_ENABLE_PCIE_ALLREDUCE}"
+  exit 0
+fi
+
+exec "${command[@]}"

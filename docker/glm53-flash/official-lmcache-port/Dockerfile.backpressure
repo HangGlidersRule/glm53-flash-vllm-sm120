@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1.7
+
+ARG BASE_IMAGE=sha256:5ad5ee36653fa4e8bd075f0cf523b1024bb42979f1abe38c4e6d09b1bf2721e9
+FROM ${BASE_IMAGE}
+
+ARG BASE_IMAGE_ID=sha256:5ad5ee36653fa4e8bd075f0cf523b1024bb42979f1abe38c4e6d09b1bf2721e9
+SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
+
+COPY payload/site-packages/lmcache/v1/distributed/admission.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/distributed/admission.py
+COPY payload/site-packages/lmcache/v1/distributed/config.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/distributed/config.py
+COPY payload/site-packages/lmcache/v1/distributed/l1_manager.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/distributed/l1_manager.py
+COPY payload/site-packages/lmcache/v1/distributed/storage_manager.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/distributed/storage_manager.py
+COPY payload/site-packages/lmcache/v1/distributed/storage_controllers/eviction_controller.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/distributed/storage_controllers/eviction_controller.py
+COPY payload/site-packages/lmcache/v1/multiprocess/transfer_context/base.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/multiprocess/transfer_context/base.py
+COPY payload/site-packages/lmcache/v1/multiprocess/transfer_context/worker_transfer.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/multiprocess/transfer_context/worker_transfer.py
+COPY payload/site-packages/lmcache/v1/multiprocess/transfer_context/async_engine_driven.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/multiprocess/transfer_context/async_engine_driven.py
+COPY payload/site-packages/lmcache/v1/multiprocess/transfer_context/shm.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/multiprocess/transfer_context/shm.py
+COPY payload/site-packages/lmcache/v1/multiprocess/modules/engine_driven_transfer.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/multiprocess/modules/engine_driven_transfer.py
+COPY payload/site-packages/lmcache/v1/multiprocess/modules/server_transfer.py /opt/glm53-venv/lib/python3.12/site-packages/lmcache/v1/multiprocess/modules/server_transfer.py
+COPY source-manifest.json /opt/glm53-runtime/official-lmcache-port-manifest.json
+COPY verify_image.py /usr/local/bin/verify-glm53-official-lmcache-port
+
+RUN chmod 0555 /usr/local/bin/verify-glm53-official-lmcache-port
+RUN /usr/local/bin/verify-glm53-official-lmcache-port --build-check
+
+LABEL io.github.devinkuhn.glm53.official-lmcache.backpressure-base-image-id="${BASE_IMAGE_ID}" \
+      io.github.devinkuhn.glm53.official-lmcache.store-admission-timeout-seconds="8"
