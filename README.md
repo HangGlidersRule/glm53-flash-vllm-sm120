@@ -42,9 +42,12 @@ stability or long-context qualification.
   C2–C8 behavior differs sharply. D11 work is intentionally absent.
 - LMCache cold store/reload is not qualified. Successful registration and
   mapping do not prove RAM offload correctness.
-- The 3.0 GiB KV/rank profile failed a 204k request and reached unsafe
-  post-benchmark free-VRAM levels. The 2.75 GiB profile has only clean
-  startup/health/mapping evidence; long context was not tested.
+- The integrated 3.0 GiB KV/rank profile failed a 204,012-token cold prefill:
+  GPU3 had about 144.81 MiB free when a 144 MiB DCP all-gather allocation
+  failed. LMCache had stored zero bytes. This is a profile headroom failure,
+  not an LMCache store-path defect or a general 204k model limit. The 2.75 GiB
+  profile has only clean startup/health/mapping evidence; long context was not
+  tested.
 - C8 (`max_num_seqs=8`) with integrated true FULL graphs was not tested.
 - NVFP4 KV is unsupported by this custom B12X sparse-MLA backend.
 

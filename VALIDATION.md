@@ -62,7 +62,8 @@ but is not a throughput qualification.
 - four LMCache mappings
 - 401–440 MiB free per GPU before later stress
 - later post-benchmark free VRAM fell to 29–70 MiB
-- a 204k prefill failed on a request-time 144 MiB DCP all-gather OOM
+- a 204,012-token cold prefill failed when GPU3, with about 144.81 MiB free,
+  could not satisfy a 144 MiB DCP all-gather allocation
 
 This profile is unsafe for general use and did not qualify long-context
 serving.
@@ -91,7 +92,8 @@ LMCache registration and four CUDA-IPC mappings succeeded. Cold store/reload
 did not qualify:
 
 - short requests emitted store errors;
-- the 204k store attempt OOMed before storing;
+- a separate 204,012-token cold-prefill request OOMed before LMCache stored
+  anything; this was a profile headroom failure, not a store-path failure;
 - therefore no claim is made about correct RAM offload or reload behavior.
 
 ## Limitation matrix
@@ -103,9 +105,9 @@ did not qualify:
 | C2–C8 decode | Behavior differs | Not directly comparable to C1 |
 | D11 fixes | Excluded | This export ends at D10 |
 | LMCache registration | Passed | Four GPU registrations/mappings |
-| LMCache cold store/reload | Not qualified | Store errors; 204k OOM before store |
+| LMCache cold store/reload | Not qualified | Short-request store errors; no successful store/reload proof |
 | 3.0 GiB short serving | Partial | Coherent short output, unsafe later VRAM |
-| 3.0 GiB 204k prefill | Failed | 144 MiB DCP all-gather OOM |
+| 3.0 GiB 204,012-token cold prefill | Failed | GPU3 had ~144.81 MiB free; 144 MiB DCP all-gather allocation failed before any LMCache store |
 | 2.75 GiB startup/health | Passed | HTTP 200 and four mappings |
 | 2.75 GiB long context | Not tested | No long request was attempted |
 | C8 integrated true FULL | Not tested | Final integrated tests used `max_num_seqs=4` |

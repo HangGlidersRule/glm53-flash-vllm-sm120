@@ -95,9 +95,13 @@ These are validation observations, not final performance claims.
   for C1 and is not a performance baseline.
 - D11 work is not included.
 - LMCache cold store/reload is not qualified. Short requests emitted store
-  errors, and a 204k store attempt OOMed before storing.
-- The 3.0 GiB profile fell to an unsafe 29–70 MiB free VRAM after benchmarking
-  and failed a 204k request at a request-time 144 MiB DCP all-gather.
+  errors. A separate 204,012-token cold-prefill test failed before LMCache
+  stored anything; this was a transient-headroom failure, not a store-path
+  failure.
+- The 3.0 GiB profile fell to an unsafe 29–70 MiB free VRAM after benchmarking.
+  In the 204,012-token cold-prefill test, GPU3 reported about 144.81 MiB free
+  and then failed a 144 MiB DCP all-gather allocation. LMCache stored zero
+  bytes. This does not establish a general 204k model limit.
 - The 2.75 GiB profile was not tested with a long-context request.
 - Integrated C8 / `max_num_seqs=8` true FULL operation was not tested.
 - NVFP4 KV is unsupported on the custom B12X GLM sparse-MLA backend. Upstream
