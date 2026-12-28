@@ -2,11 +2,9 @@
 
 ## Repository-wide license
 
-Copyright (c) 2026 Devin Kuhn. All rights reserved. The files this repository
-adds (scripts, build files, tests and documentation) are proprietary: no license
-to use, copy, modify or distribute them is granted except under a separate
-written agreement with Devin Kuhn. This does not replace or relax any upstream
-license or model terms: the components below keep their own licenses.
+**UNKNOWN — needs verification.** No repository-wide `LICENSE` is added
+because a license choice has not been confirmed. Absence of a repository-wide
+license does not replace or relax any upstream license or model terms.
 
 ## Upstream components
 
